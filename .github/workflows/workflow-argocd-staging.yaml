@@ -1,0 +1,35 @@
+name: Deploy to EKS 
+
+on:
+  push:
+    branches: [ "refactor-eks-module" ]
+
+permissions:
+  id-token: write
+  contents: write
+
+jobs:
+  deploy:
+    uses: satyam0710/cicd/.github/workflows/eks-argocd-deployment.yml@centralized-ci-cd-on-eks
+    with:   
+
+     # AWS
+      aws_role_arn: arn:aws:iam::569144120749:role/github-action-runner-role
+      aws_region: us-east-1
+      
+     # ECR
+      ecr_repository: demo-app-staging
+
+     # Docker 
+      docker_context: node-express-mysql-boilerplate
+      dockerfile_path: node-express-mysql-boilerplate/Dockerfile
+
+    #  # EKS/helm
+    #   eks_cluster_name: demo-app-cluster-staging
+    #   helm_chart_path: helm/node-app
+    #   helm_release_name: demo-app
+    #   helm_namespace: demo-app
+    #   helm_values_file: helm/node-app/values.yaml
+
+       # Optional
+      enable_trivy_scan: true

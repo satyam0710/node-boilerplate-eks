@@ -1,0 +1,144 @@
+replicaCount: 1
+
+image:
+  repository: 569144120749.dkr.ecr.us-east-1.amazonaws.com/demo-app-staging
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: d91f32eedcf8c5d73c22116c703a04c32467397a
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+externalSecret:
+  refreshInterval: 2m 
+  secretStoreRef: "demo-app-secret-store"
+  data:
+    - secretKey: DB_USERNAME
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_USERNAME     
+    - secretKey: DB_HOST
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_HOST
+    - secretKey: DB_PORT
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_PORT
+    - secretKey: DB_DATABASE
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_DATABASE
+    - secretKey: DB_REGION
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_REGION    
+    - secretKey: DB_PASSWORD
+      remoteRef:
+        key: rds-demo-app-secrets-staging
+        property: DB_PASSWORD
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::569144120749:role/demo-app-aurora-rds-role-staging
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: "node-app"
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+probe:
+  liveness:
+    path: "/"
+    port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    path: "/"
+    port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+service:
+  type: NodePort
+  targetport: 3000
+  port: 80
+
+pvc:
+  accessMode: ReadWriteOnce
+  storageSize: 1Gi 
+  storageClassName: gp2
+
+volumes:
+  - name: pvc-volume
+    pvcName: demo-app-pvc
+    mountPath: /data
+    diskSize: 1Gi
+    
+ingress:
+  enabled: true
+  className: "alb"
+  annotations:
+    alb.ingress.kubernetes.io/load-balancer-name: demo-app-service
+    alb.ingress.kubernetes.io/scheme: internet-facing
+  hosts:
+    - paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+resources:
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 70
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+    - labelSelector:
+        matchExpressions:
+        - key: app
+          operator: In
+          values:
+          - "us-east-1"
+      topologyKey: "kubernetes.io/hostname"
