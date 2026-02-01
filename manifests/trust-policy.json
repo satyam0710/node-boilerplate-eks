@@ -1,0 +1,18 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Federated":  "arn:aws:iam::569144120749:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/511982D5C4FAD3B2936F219FEAA6C6E5"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+                "StringEquals": {
+                    "oidc.eks.us-east-1.amazonaws.com/id/511982D5C4FAD3B2936F219FEAA6C6E5:sub": "system:serviceaccount:loki:loki",
+                    "oidc.eks.us-east-1.amazonaws.com/id/511982D5C4FAD3B2936F219FEAA6C6E5:aud": "sts.amazonaws.com"
+                }
+            }
+        }
+    ]
+}
